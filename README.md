@@ -190,7 +190,7 @@ cd.yml ──── testReleaseUnitTest
          ├── assembleRelease (signed)
          ├── bundleRelease (AAB signed)
          ├── GitHub Release (with changelog)
-         └── Play Store internal track
+         
 
 Nightly @ 02:00 UTC
     │
