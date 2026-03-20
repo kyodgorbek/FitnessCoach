@@ -1,0 +1,14 @@
+*.iml
+.gradle
+# ⚠️  local.properties contains your GROQ_API_KEY — never commit this file
+/local.properties
+local.properties
+/.idea
+.DS_Store
+/build
+**/build/
+/captures
+.externalNativeBuild
+.cxx
+*.log
+.kotlin/

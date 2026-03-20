@@ -1,0 +1,5 @@
+# Copy this file to local.properties and fill in your Groq API key
+# Get a free key at: https://console.groq.com
+
+sdk.dir=/path/to/your/Android/sdk
+GROQ_API_KEY=gsk_your_groq_api_key_here

@@ -1,0 +1,133 @@
+name: Nightly — Full Test Suite
+
+on:
+  schedule:
+    - cron: '0 2 * * *'   # Every night at 02:00 UTC
+  workflow_dispatch:       # Allow manual trigger
+
+env:
+  JAVA_VERSION: '17'
+
+jobs:
+  # ─── Full unit test suite across all modules ──────────────────────────────
+  full-unit-tests:
+    name: Full Unit Tests — All Modules
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        module: [ domain, data, feature_chat, feature_workout, feature_progress ]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: temurin
+          cache: gradle
+
+      - run: chmod +x gradlew
+
+      - name: Write local.properties
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" >> local.properties
+          echo "GROQ_API_KEY=${{ secrets.GROQ_API_KEY }}" >> local.properties
+
+      - name: Run unit tests for :${{ matrix.module }}
+        run: ./gradlew :${{ matrix.module }}:testDebugUnitTest
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-unit-${{ matrix.module }}
+          path: ${{ matrix.module }}/build/reports/tests/**
+          retention-days: 14
+
+  # ─── Instrumented tests on multiple API levels ────────────────────────────
+  instrumented-multi-api:
+    name: Instrumented Tests — API ${{ matrix.api-level }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [ 26, 30, 34 ]
+        target: [ google_apis ]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: temurin
+          cache: gradle
+
+      - run: chmod +x gradlew
+
+      - name: Write local.properties
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" >> local.properties
+          echo "GROQ_API_KEY=${{ secrets.GROQ_API_KEY }}" >> local.properties
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Cache AVD for API ${{ matrix.api-level }}
+        uses: actions/cache@v4
+        id: avd-cache
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-${{ matrix.api-level }}-${{ matrix.target }}
+
+      - name: Create AVD snapshot
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: true
+          script: echo "Snapshot ready"
+
+      - name: Run instrumented tests on API ${{ matrix.api-level }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: true
+          script: ./gradlew connectedDebugAndroidTest
+
+      - name: Upload instrumented test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-instrumented-api${{ matrix.api-level }}
+          path: '**/build/reports/androidTests/connected/**'
+          retention-days: 14
+
+  # ─── Notify on failure ────────────────────────────────────────────────────
+  notify-on-failure:
+    name: Notify Failure
+    runs-on: ubuntu-latest
+    needs: [ full-unit-tests, instrumented-multi-api ]
+    if: failure()
+    steps:
+      - name: Send failure notification
+        run: |
+          echo "Nightly build failed for commit ${{ github.sha }}"
+          echo "Check: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        # Replace with Slack/email notification action as needed:
+        # uses: slackapi/slack-github-action@v1
+        # with:
+        #   payload: '{"text":"🚨 Nightly AI Fitness Coach tests FAILED: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"}'
