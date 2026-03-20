@@ -19,6 +19,7 @@ class WorkoutViewModelTest {
 
     private val generatePlanUseCase: GenerateWorkoutPlanUseCase = mockk()
     private val workoutRepository: WorkoutRepository = mockk()
+    private val progressRepository: com.yodgorbek.fitnesscoach.domain.repository.ProgressRepository = mockk()
 
     private lateinit var viewModel: WorkoutViewModel
 
@@ -36,7 +37,7 @@ class WorkoutViewModelTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         every { workoutRepository.observeAllPlans() } returns flowOf(emptyList())
-        viewModel = WorkoutViewModel(generatePlanUseCase, workoutRepository)
+        viewModel = WorkoutViewModel(generatePlanUseCase, workoutRepository, progressRepository)
     }
 
     @After
@@ -58,7 +59,7 @@ class WorkoutViewModelTest {
     @Test
     fun `plans update when repository emits`() = runTest {
         every { workoutRepository.observeAllPlans() } returns flowOf(listOf(fakePlan))
-        viewModel = WorkoutViewModel(generatePlanUseCase, workoutRepository)
+        viewModel = WorkoutViewModel(generatePlanUseCase, workoutRepository,progressRepository)
         testDispatcher.scheduler.advanceUntilIdle()
         assertEquals(1, viewModel.state.value.plans.size)
         assertEquals("Test Plan", viewModel.state.value.plans.first().title)
@@ -124,13 +125,16 @@ class WorkoutViewModelTest {
     // ─── MarkCompleted intent ─────────────────────────────────────────────────
 
     @Test
-    fun `MarkCompleted calls repository with correct planId`() = runTest {
+    fun `MarkCompleted calls repository and logs progress`() = runTest {
         coEvery { workoutRepository.markCompleted(any()) } just Runs
+        coEvery { progressRepository.getStreak() } returns 5
+        coEvery { progressRepository.addEntry(any()) } just Runs
 
         viewModel.onIntent(WorkoutIntent.MarkCompleted("plan-test-1"))
         testDispatcher.scheduler.advanceUntilIdle()
 
         coVerify(exactly = 1) { workoutRepository.markCompleted("plan-test-1") }
+        coVerify(exactly = 1) { progressRepository.addEntry(any()) }
     }
 
     // ─── SelectPlan intent ────────────────────────────────────────────────────

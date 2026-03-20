@@ -28,6 +28,8 @@ class ChatViewModelTest {
     private val sendMessageUseCase: SendChatMessageUseCase = mockk()
     private val observeMessagesUseCase: ObserveMessagesUseCase = mockk()
     private val chatRepository: ChatRepository = mockk()
+    private val recorder: com.yodgorbek.fitnesscoach.core.util.AudioRecorder = mockk()
+    private val context: android.content.Context = mockk()
 
     private lateinit var viewModel: ChatViewModel
 
@@ -36,7 +38,7 @@ class ChatViewModelTest {
         Dispatchers.setMain(testDispatcher)
         // Default: observeMessages returns empty list to keep init() quiet
         every { observeMessagesUseCase(any()) } returns flowOf(emptyList())
-        viewModel = ChatViewModel(sendMessageUseCase, observeMessagesUseCase, chatRepository)
+        viewModel = ChatViewModel(sendMessageUseCase, observeMessagesUseCase, chatRepository, recorder, context)
     }
 
     @After
@@ -66,7 +68,7 @@ class ChatViewModelTest {
         every { observeMessagesUseCase(any()) } returns flowOf(messages)
 
         // When - recreate VM with new stub
-        viewModel = ChatViewModel(sendMessageUseCase, observeMessagesUseCase, chatRepository)
+        viewModel = ChatViewModel(sendMessageUseCase, observeMessagesUseCase, chatRepository, recorder, context)
         testDispatcher.scheduler.advanceUntilIdle()
 
         // Then

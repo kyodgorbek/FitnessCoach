@@ -82,7 +82,7 @@ class MappersTest {
         val domain = entity.toDomain()
 
         assertEquals(3L,    domain.id)
-        assertEquals(82.5f, domain.weightKg, 0.001f)
+        assertEquals(82.5f, domain.weightKg!!, 0.001f)
         assertEquals(15,    domain.workoutsCompleted)
         assertEquals(7,     domain.currentStreak)
         assertEquals(55555L,domain.recordedAt)
@@ -100,7 +100,7 @@ class MappersTest {
         val entity = domain.toEntity()
 
         assertEquals(8L,    entity.id)
-        assertEquals(74.2f, entity.weightKg, 0.001f)
+        assertEquals(74.2f, entity.weightKg!!, 0.001f)
         assertEquals(20,    entity.workoutsCompleted)
         assertEquals(10,    entity.currentStreak)
         assertEquals(77777L,entity.recordedAt)
@@ -112,7 +112,7 @@ class MappersTest {
         val roundTripped = original.toEntity().toDomain()
 
         assertEquals(original.id,                roundTripped.id)
-        assertEquals(original.weightKg,          roundTripped.weightKg, 0.001f)
+        assertEquals(original.weightKg!!,          roundTripped.weightKg!!, 0.001f)
         assertEquals(original.workoutsCompleted,  roundTripped.workoutsCompleted)
         assertEquals(original.currentStreak,      roundTripped.currentStreak)
         assertEquals(original.recordedAt,         roundTripped.recordedAt)

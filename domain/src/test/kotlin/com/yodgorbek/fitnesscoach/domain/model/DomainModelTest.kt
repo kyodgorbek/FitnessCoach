@@ -115,7 +115,7 @@ class DomainModelTest {
     @Test
     fun `UserProgress stores weight precisely`() {
         val progress = UserProgress(weightKg = 73.4f, workoutsCompleted = 0, currentStreak = 0)
-        assertEquals(73.4f, progress.weightKg, 0.01f)
+        assertEquals(73.4f, progress.weightKg!!, 0.01f)
     }
 
     @Test
